@@ -1,0 +1,115 @@
+:root {
+  --canvas: #f4f4f5;
+  --surface: #ffffff;
+  --line: #e9e9ec;
+  --text: #27272a;
+  --muted: #8e8e96;
+  --brand: #2563eb;
+  --zoom: 1;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--canvas);
+  color: var(--text);
+  font: 15px/1.5 system-ui, "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR", sans-serif;
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 52px;
+  padding: env(safe-area-inset-top) 8px 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.logo { width: 26px; height: 26px; margin: 0 6px; }
+
+button {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+button:active, button:hover { background: var(--line); }
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+
+.muted { color: var(--muted); font-size: 13px; }
+
+.status {
+  margin: 0;
+  padding: 8px 16px;
+  background: #fff7ed;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 18vh 24px;
+  text-align: center;
+  color: var(--muted);
+}
+.welcome img { width: 72px; height: 72px; }
+.welcome h1 { margin: 16px 0 4px; color: var(--text); font-size: 22px; }
+.welcome button { margin-top: 16px; background: var(--brand); color: #fff; }
+
+.pages {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+}
+
+.page {
+  position: relative;
+  width: min(calc(100% * var(--zoom)), calc(900px * var(--zoom)));
+  max-width: none;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.page img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sheet {
+  max-width: calc(820px * var(--zoom));
+  margin: 12px auto;
+  padding: 32px 28px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  overflow-wrap: anywhere;
+  font-size: calc(15px * var(--zoom));
+}
+.sheet table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+.sheet td { border: 1px solid #bdbdc4; padding: 4px 6px; vertical-align: top; }
+.sheet td p { margin: 0; }
+.sheet img { max-width: 100%; height: auto; }
+.sheet hr.page { border: 0; border-top: 1px dashed var(--line); margin: 24px 0; }

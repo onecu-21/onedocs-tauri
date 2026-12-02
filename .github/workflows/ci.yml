@@ -1,0 +1,29 @@
+# 푸시할 때마다 Rust 쪽을 시험한다. APK는 onedocs의 Nightly가 만든다.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: src-tauri
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: windows-test-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: windows-test-
+      - name: 시험
+        run: cargo test --locked
+      - name: 검사
+        run: cargo clippy --all-targets --locked -- -D warnings

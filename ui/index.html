@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=6, user-scalable=yes">
+  <title>OneDocs</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="bar">
+    <img class="logo" src="logo.svg" alt="">
+    <button id="open" type="button">열기</button>
+    <span id="name" class="name">문서를 여세요</span>
+    <span id="page" class="muted"></span>
+    <button id="smaller" type="button" aria-label="축소" hidden>−</button>
+    <button id="larger" type="button" aria-label="확대" hidden>+</button>
+  </header>
+  <p id="status" class="status" role="status" hidden></p>
+  <main id="view">
+    <section id="welcome" class="welcome">
+      <img src="logo.svg" alt="">
+      <h1>OneDocs</h1>
+      <p>PDF, 한글(hwp, hwpx), docx 문서를 봅니다.</p>
+      <button id="open-big" type="button">문서 열기</button>
+    </section>
+    <div id="pages" class="pages"></div>
+    <article id="sheet" class="sheet" hidden></article>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
