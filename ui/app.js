@@ -4,7 +4,6 @@
 
 const { invoke } = window.__TAURI__.core;
 const dialog = window.__TAURI__.dialog;
-const fs = window.__TAURI__.fs;
 
 const $ = (id) => document.getElementById(id);
 const pagesBox = $('pages');
@@ -44,12 +43,9 @@ function setDirty(value) {
   $('name').textContent = current ? `${current.name}${dirty ? ' •' : ''}` : '';
 }
 
-/** 저장할 곳을 묻고 파일을 쓴다. 쓰면 참. */
-async function saveFile(bytes, suggested, extension, label) {
-  const path = await dialog.save({ defaultPath: suggested, filters: [{ name: label, extensions: [extension] }] });
-  if (!path) return false;
-  await fs.writeFile(path, new Uint8Array(bytes));
-  return true;
+/** 저장할 곳을 묻는다. 고르지 않으면 null. 파일은 Rust가 그 경로에 직접 쓴다. */
+async function chooseTarget(suggested, extension, label) {
+  return dialog.save({ defaultPath: suggested, filters: [{ name: label, extensions: [extension] }] });
 }
 
 /// 저장하지 않은 변경이 있으면 버려도 되는지 묻는다.
@@ -71,8 +67,8 @@ async function openDocument() {
   if (!path) return;
   status('여는 중…');
   try {
-    const bytes = await fs.readFile(path);
-    const opened = await invoke('open_document', bytes);
+    // 경로만 넘기고 Rust가 읽는다(Android의 content:// 주소도 된다).
+    const opened = await invoke('open_document', { path: String(path) });
     show({ ...opened, name: fileName(path) });
     status('');
   } catch (error) {
@@ -416,15 +412,13 @@ $('text-cancel').addEventListener('click', hideEntry);
 
 async function savePdf() {
   if (!marks.length) return status('넣은 주석이 없습니다');
+  const path = await chooseTarget(`${stem(current.name)}-주석.pdf`, 'pdf', 'PDF');
+  if (!path) return;
   status('저장 중…');
   try {
-    const bytes = await invoke('save_pdf', { marks });
-    if (await saveFile(bytes, `${stem(current.name)}-주석.pdf`, 'pdf', 'PDF')) {
-      setDirty(false);
-      status('저장했습니다');
-    } else {
-      status('');
-    }
+    await invoke('save_pdf', { path: String(path), marks });
+    setDirty(false);
+    status('저장했습니다');
   } catch (error) {
     status(`저장하지 못했습니다: ${error}`);
   }
@@ -538,16 +532,14 @@ function collectRuns(node, block, base, runs) {
 }
 
 async function saveDocx() {
+  const suggested = current.fresh ? current.name : `${stem(current.name)}-수정.docx`;
+  const path = await chooseTarget(suggested, 'docx', 'Word 문서');
+  if (!path) return;
   status('저장 중…');
   try {
-    const bytes = await invoke('save_docx', { blocks: blocksOf(sheet) });
-    const suggested = current.fresh ? current.name : `${stem(current.name)}-수정.docx`;
-    if (await saveFile(bytes, suggested, 'docx', 'Word 문서')) {
-      setDirty(false);
-      status('저장했습니다');
-    } else {
-      status('');
-    }
+    await invoke('save_docx', { path: String(path), blocks: blocksOf(sheet) });
+    setDirty(false);
+    status('저장했습니다');
   } catch (error) {
     status(`저장하지 못했습니다: ${error}`);
   }
