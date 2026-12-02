@@ -75,7 +75,8 @@ pub enum Document {
 }
 
 fn guard<T>(what: &str, work: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
-    catch_unwind(AssertUnwindSafe(work)).unwrap_or_else(|_| Err(format!("{what} 중에 오류가 났습니다")))
+    catch_unwind(AssertUnwindSafe(work))
+        .unwrap_or_else(|_| Err(format!("{what} 중에 오류가 났습니다")))
 }
 
 impl Document {
@@ -91,17 +92,38 @@ impl Document {
                 if pages.is_empty() {
                     return Err("쪽이 없는 PDF입니다".into());
                 }
-                Ok((Self::Pdf(document), Opened { kind, pages, html: None }))
+                Ok((
+                    Self::Pdf(document),
+                    Opened {
+                        kind,
+                        pages,
+                        html: None,
+                    },
+                ))
             }
             Kind::Hwp => {
                 let core = rhwp::DocumentCore::from_bytes(&bytes)
                     .map_err(|e| format!("한글 문서를 읽지 못했습니다: {e}"))?;
                 let pages = hwp_sizes(&core)?;
-                Ok((Self::Hwp(Box::new(core)), Opened { kind, pages, html: None }))
+                Ok((
+                    Self::Hwp(Box::new(core)),
+                    Opened {
+                        kind,
+                        pages,
+                        html: None,
+                    },
+                ))
             }
             Kind::Docx => {
                 let html = docx::to_html(&bytes)?;
-                Ok((Self::Docx, Opened { kind, pages: Vec::new(), html: Some(html) }))
+                Ok((
+                    Self::Docx,
+                    Opened {
+                        kind,
+                        pages: Vec::new(),
+                        html: Some(html),
+                    },
+                ))
             }
         })
     }
@@ -133,7 +155,10 @@ fn hwp_sizes(core: &rhwp::DocumentCore) -> Result<Vec<Size>, String> {
                     .map(|v| v as f32)
                     .ok_or_else(|| "쪽 크기를 읽지 못했습니다".to_string())
             };
-            Ok(Size { width: side("width")?, height: side("height")? })
+            Ok(Size {
+                width: side("width")?,
+                height: side("height")?,
+            })
         })
         .collect()
 }
@@ -145,8 +170,12 @@ mod tests {
     fn hwp_bytes() -> (Vec<u8>, Vec<u8>) {
         let mut core = rhwp::DocumentCore::new_empty();
         core.create_blank_document_native().unwrap();
-        core.insert_text_native(0, 0, 0, "OneDocs 한글 시험").unwrap();
-        (core.export_hwp_native().unwrap(), core.export_hwpx_native().unwrap())
+        core.insert_text_native(0, 0, 0, "OneDocs 한글 시험")
+            .unwrap();
+        (
+            core.export_hwp_native().unwrap(),
+            core.export_hwpx_native().unwrap(),
+        )
     }
 
     #[test]

@@ -6,6 +6,9 @@
   "permissions": [
     "core:default",
     "dialog:allow-open",
-    "fs:allow-read-file"
+    "dialog:allow-save",
+    "dialog:allow-ask",
+    "fs:allow-read-file",
+    "fs:allow-write-file"
   ]
 }

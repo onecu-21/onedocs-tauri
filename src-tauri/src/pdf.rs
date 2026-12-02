@@ -16,6 +16,8 @@ use crate::document::Size;
 const MAX_SIDE: f32 = 4096.;
 
 pub struct Pdf {
+    /// 원본 파일. 주석을 넣어 저장할 때 쓴다.
+    pub bytes: Arc<Vec<u8>>,
     parsed: Parsed,
     settings: InterpreterSettings,
 }
@@ -25,7 +27,10 @@ fn korean_font() -> Option<(Arc<Vec<u8>>, u32)> {
     let mut candidates: Vec<(std::path::PathBuf, u32)> = vec![
         // Android: 글꼴 모음의 둘째가 한국어(KR)다.
         ("/system/fonts/NotoSansCJK-Regular.ttc".into(), 1),
-        ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc".into(), 1),
+        (
+            "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc".into(),
+            1,
+        ),
     ];
     if let Some(windows) = std::env::var_os("WINDIR") {
         candidates.insert(0, (Path::new(&windows).join("Fonts").join("malgun.ttf"), 0));
@@ -58,11 +63,15 @@ fn settings() -> InterpreterSettings {
 
 impl Pdf {
     pub fn open(bytes: Arc<Vec<u8>>) -> Result<Self, String> {
-        let parsed = Parsed::new(bytes).map_err(|error| match error {
+        let parsed = Parsed::new(bytes.clone()).map_err(|error| match error {
             LoadPdfError::Decryption(_) => "암호가 걸린 PDF는 아직 열 수 없습니다".to_string(),
             LoadPdfError::Invalid => "올바른 PDF 파일이 아닙니다".to_string(),
         })?;
-        Ok(Self { parsed, settings: settings() })
+        Ok(Self {
+            bytes,
+            parsed,
+            settings: settings(),
+        })
     }
 
     pub fn sizes(&self) -> Vec<Size> {
@@ -71,7 +80,10 @@ impl Pdf {
             .iter()
             .map(|page| {
                 let (width, height) = page.render_dimensions();
-                Size { width: width * 96. / 72., height: height * 96. / 72. }
+                Size {
+                    width: width * 96. / 72.,
+                    height: height * 96. / 72.,
+                }
             })
             .collect()
     }
@@ -81,13 +93,19 @@ impl Pdf {
         let page = self.parsed.pages().get(index).ok_or("없는 쪽입니다")?;
         let (width, height) = page.render_dimensions();
         // 포인트당 픽셀.
-        let scale = (scale * 96. / 72.).min(MAX_SIDE / width.max(height).max(1.)).max(0.01);
+        let scale = (scale * 96. / 72.)
+            .min(MAX_SIDE / width.max(height).max(1.))
+            .max(0.01);
         let pixmap = hayro::render(
             page,
             &RenderCache::new(),
             &self.settings,
             &RenderSettings::default(),
-            &PixmapSettings { x_scale: scale, y_scale: scale, bg_color: WHITE },
+            &PixmapSettings {
+                x_scale: scale,
+                y_scale: scale,
+                bg_color: WHITE,
+            },
         );
         let (w, h) = (u32::from(pixmap.width()), u32::from(pixmap.height()));
         let mut png = Vec::new();
@@ -96,7 +114,12 @@ impl Pdf {
             image::codecs::png::CompressionType::Fast,
             image::codecs::png::FilterType::Adaptive,
         )
-        .write_image(pixmap.data_as_u8_slice(), w, h, image::ExtendedColorType::Rgba8)
+        .write_image(
+            pixmap.data_as_u8_slice(),
+            w,
+            h,
+            image::ExtendedColorType::Rgba8,
+        )
         .map_err(|e| e.to_string())?;
         Ok(png)
     }
@@ -115,7 +138,10 @@ pub mod tests {
         ];
         let mut kids = Vec::new();
         for page in 0..pages {
-            let content = format!("0 0 0 rg 20 20 60 60 re f BT /F1 18 Tf 20 150 Td (Page {}) Tj ET", page + 1);
+            let content = format!(
+                "0 0 0 rg 20 20 60 60 re f BT /F1 18 Tf 20 150 Td (Page {}) Tj ET",
+                page + 1
+            );
             let id = objects.len() + 1;
             kids.push(format!("{id} 0 R"));
             objects.push(format!(
@@ -123,9 +149,15 @@ pub mod tests {
                  /Resources << /Font << /F1 3 0 R >> >> >>",
                 id + 1
             ));
-            objects.push(format!("<< /Length {} >>\nstream\n{content}\nendstream", content.len()));
+            objects.push(format!(
+                "<< /Length {} >>\nstream\n{content}\nendstream",
+                content.len()
+            ));
         }
-        objects[1] = format!("<< /Type /Pages /Count {pages} /Kids [{}] >>", kids.join(" "));
+        objects[1] = format!(
+            "<< /Type /Pages /Count {pages} /Kids [{}] >>",
+            kids.join(" ")
+        );
         let mut pdf = b"%PDF-1.7\n".to_vec();
         let mut offsets = Vec::new();
         for (index, object) in objects.iter().enumerate() {
@@ -138,8 +170,11 @@ pub mod tests {
             pdf.extend(format!("{offset:010} 00000 n \n").bytes());
         }
         pdf.extend(
-            format!("trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{table}\n%%EOF\n", objects.len() + 1)
-                .bytes(),
+            format!(
+                "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{table}\n%%EOF\n",
+                objects.len() + 1
+            )
+            .bytes(),
         );
         pdf
     }
@@ -147,7 +182,13 @@ pub mod tests {
     #[test]
     fn renders_pages_to_png() {
         let pdf = Pdf::open(Arc::new(sample(1))).unwrap();
-        assert_eq!(pdf.sizes(), [Size { width: 200. * 96. / 72., height: 300. * 96. / 72. }]);
+        assert_eq!(
+            pdf.sizes(),
+            [Size {
+                width: 200. * 96. / 72.,
+                height: 300. * 96. / 72.
+            }]
+        );
         let png = pdf.render_png(0, 1.5).unwrap();
         let image = image::load_from_memory(&png).unwrap().to_rgba8();
         // 200pt * 96/72 * 1.5 = 400 픽셀.

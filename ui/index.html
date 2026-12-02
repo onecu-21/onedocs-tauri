@@ -7,25 +7,78 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="bar">
-    <img class="logo" src="logo.svg" alt="">
-    <button id="open" type="button">열기</button>
-    <span id="name" class="name">문서를 여세요</span>
-    <span id="page" class="muted"></span>
-    <button id="smaller" type="button" aria-label="축소" hidden>−</button>
-    <button id="larger" type="button" aria-label="확대" hidden>+</button>
+  <header class="top">
+    <div class="bar">
+      <img class="logo" src="logo.svg" alt="">
+      <button id="open" type="button">열기</button>
+      <button id="new" type="button">새 문서</button>
+      <span id="name" class="name"></span>
+      <span id="page" class="muted"></span>
+      <button id="smaller" type="button" aria-label="축소" hidden>−</button>
+      <button id="larger" type="button" aria-label="확대" hidden>+</button>
+      <button id="annotate" type="button" hidden>주석</button>
+      <button id="save" type="button" class="primary" hidden>저장</button>
+    </div>
+
+    <!-- PDF 주석 도구 -->
+    <div id="pdf-tools" class="bar tools" hidden>
+      <button type="button" data-tool="pen" class="on">펜</button>
+      <button type="button" data-tool="highlight">형광펜</button>
+      <button type="button" data-tool="text">글상자</button>
+      <button type="button" data-tool="erase">지우개</button>
+      <span class="divider"></span>
+      <span id="pen-colors" class="swatches"></span>
+      <span class="divider"></span>
+      <button type="button" data-width="1">가늘게</button>
+      <button type="button" data-width="2.5" class="on">보통</button>
+      <button type="button" data-width="5">굵게</button>
+      <span class="divider"></span>
+      <button id="mark-undo" type="button">되돌리기</button>
+    </div>
+
+    <!-- docx 편집 도구 -->
+    <div id="docx-tools" class="bar tools" hidden>
+      <button type="button" data-command="bold"><b>굵게</b></button>
+      <button type="button" data-command="italic"><i>기울임</i></button>
+      <button type="button" data-command="underline"><u>밑줄</u></button>
+      <button type="button" data-command="strikeThrough"><s>취소선</s></button>
+      <span class="divider"></span>
+      <button type="button" data-block="p">본문</button>
+      <button type="button" data-block="h1">제목 1</button>
+      <button type="button" data-block="h2">제목 2</button>
+      <span class="divider"></span>
+      <button type="button" data-command="justifyLeft">왼쪽</button>
+      <button type="button" data-command="justifyCenter">가운데</button>
+      <button type="button" data-command="justifyRight">오른쪽</button>
+      <span class="divider"></span>
+      <span id="text-colors" class="swatches"></span>
+      <span class="divider"></span>
+      <button type="button" data-command="undo">되돌리기</button>
+      <button type="button" data-command="redo">다시 실행</button>
+    </div>
   </header>
+
   <p id="status" class="status" role="status" hidden></p>
+
   <main id="view">
     <section id="welcome" class="welcome">
       <img src="logo.svg" alt="">
       <h1>OneDocs</h1>
-      <p>PDF, 한글(hwp, hwpx), docx 문서를 봅니다.</p>
-      <button id="open-big" type="button">문서 열기</button>
+      <p>PDF, 한글(hwp, hwpx), docx 문서를 보고,<br>PDF에 주석을 달고 docx를 씁니다.</p>
+      <button id="open-big" type="button" class="primary">문서 열기</button>
+      <button id="new-big" type="button">새 docx 문서</button>
     </section>
     <div id="pages" class="pages"></div>
-    <article id="sheet" class="sheet" hidden></article>
+    <article id="sheet" class="sheet" hidden spellcheck="false"></article>
   </main>
+
+  <!-- 글상자에 넣을 글 -->
+  <form id="text-entry" class="entry" hidden>
+    <input id="text-input" type="text" placeholder="글상자에 넣을 글" autocomplete="off">
+    <button id="text-cancel" type="button">취소</button>
+    <button type="submit" class="primary">넣기</button>
+  </form>
+
   <script src="app.js"></script>
 </body>
 </html>

@@ -90,7 +90,10 @@ fn parse_relations(xml: &str) -> HashMap<String, (String, bool)> {
     elements(document.root_element())
         .filter_map(|n| {
             let external = n.attribute("TargetMode") == Some("External");
-            Some((n.attribute("Id")?.to_string(), (n.attribute("Target")?.to_string(), external)))
+            Some((
+                n.attribute("Id")?.to_string(),
+                (n.attribute("Target")?.to_string(), external),
+            ))
         })
         .collect()
 }
@@ -170,16 +173,22 @@ fn runs(node: Node, out: &mut String, context: &mut Context) {
                     .map(|(target, _)| target.clone())
                     .filter(|t| {
                         let lower = t.to_ascii_lowercase();
-                        lower.starts_with("http://") || lower.starts_with("https://") || lower.starts_with("mailto:")
+                        lower.starts_with("http://")
+                            || lower.starts_with("https://")
+                            || lower.starts_with("mailto:")
                     });
                 let mut inner = String::new();
                 runs(item, &mut inner, context);
                 match target {
-                    Some(href) => out.push_str(&format!("<a href=\"{}\">{inner}</a>", escape(&href))),
+                    Some(href) => {
+                        out.push_str(&format!("<a href=\"{}\">{inner}</a>", escape(&href)))
+                    }
                     None => out.push_str(&inner),
                 }
             }
-            "ins" | "smartTag" | "sdt" | "sdtContent" | "fldSimple" | "customXml" => runs(item, out, context),
+            "ins" | "smartTag" | "sdt" | "sdtContent" | "fldSimple" | "customXml" => {
+                runs(item, out, context)
+            }
             _ => {}
         }
     }
@@ -218,7 +227,10 @@ fn run(node: Node, out: &mut String, context: &mut Context) {
     {
         style.push_str(&format!("color:#{color};"));
     }
-    if let Some(mark) = properties.and_then(|p| child(p, "highlight")).and_then(value) {
+    if let Some(mark) = properties
+        .and_then(|p| child(p, "highlight"))
+        .and_then(value)
+    {
         let color = match mark {
             "yellow" => Some("#fff176"),
             "green" => Some("#b9f6ca"),
@@ -232,14 +244,18 @@ fn run(node: Node, out: &mut String, context: &mut Context) {
             style.push_str(&format!("background:{color};"));
         }
     }
-    let script = properties.and_then(|p| child(p, "vertAlign")).and_then(value);
+    let script = properties
+        .and_then(|p| child(p, "vertAlign"))
+        .and_then(value);
 
     let mut text = String::new();
     for item in elements(node) {
         match item.tag_name().name() {
             "t" => text.push_str(&escape(item.text().unwrap_or_default())),
             "tab" => text.push_str("&emsp;"),
-            "br" if item.attribute((W, "type")) == Some("page") => text.push_str("<hr class=\"page\">"),
+            "br" if item.attribute((W, "type")) == Some("page") => {
+                text.push_str("<hr class=\"page\">")
+            }
             "br" | "cr" => text.push_str("<br>"),
             "drawing" | "pict" => {
                 if let Some(image) = image(item, context) {
@@ -260,7 +276,9 @@ fn run(node: Node, out: &mut String, context: &mut Context) {
     if style.is_empty() {
         out.push_str(&format!("{open}{text}{close}"));
     } else {
-        out.push_str(&format!("<span style=\"{style}\">{open}{text}{close}</span>"));
+        out.push_str(&format!(
+            "<span style=\"{style}\">{open}{text}{close}</span>"
+        ));
     }
 }
 
@@ -294,7 +312,10 @@ fn image(node: Node, context: &mut Context) -> Option<String> {
         .and_then(|cx| cx.parse::<f64>().ok())
         .map(|emu| emu / 9525.);
     let size = width.map_or_else(String::new, |w| format!(" style=\"width:{w:.0}px\""));
-    Some(format!("<img src=\"data:{mime};base64,{}\"{size}>", STANDARD.encode(bytes)))
+    Some(format!(
+        "<img src=\"data:{mime};base64,{}\"{size}>",
+        STANDARD.encode(bytes)
+    ))
 }
 
 fn table(node: Node, out: &mut String, context: &mut Context) {
@@ -384,15 +405,23 @@ pub mod tests {
     #[test]
     fn converts_text_tables_links_and_images() {
         let html = to_html(&sample()).unwrap();
-        assert!(html.contains("<h1 style=\"text-align:center\">제목 &amp; 시험</h1>"), "{html}");
+        assert!(
+            html.contains("<h1 style=\"text-align:center\">제목 &amp; 시험</h1>"),
+            "{html}"
+        );
         assert!(html.contains(
             "<span style=\"font-weight:bold;font-size:14pt;color:#FF0000;\">굵은 글</span> 보통<br>&lt;둘째 줄&gt;"
         ));
         assert!(html.contains("<a href=\"https://example.com/?a=1&amp;b=2\">링크</a>"));
         // 파일을 여는 링크는 글만 남긴다.
         assert!(html.contains("파일") && !html.contains("file:///"));
-        assert!(html.contains("<td colspan=\"2\"><p>합친 칸</p>
-</td>"), "{html}");
+        assert!(
+            html.contains(
+                "<td colspan=\"2\"><p>합친 칸</p>
+</td>"
+            ),
+            "{html}"
+        );
         assert!(html.contains("<img src=\"data:image/png;base64,") && html.contains("width:100px"));
         assert!(html.contains("<p>&nbsp;</p>"));
     }

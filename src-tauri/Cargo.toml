@@ -23,6 +23,9 @@ rhwp = { version = "=0.9.1", default-features = false }
 hayro = "0.9.0"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "bmp", "webp"] }
 roxmltree = "0.21"
+# PDF 주석 저장 (onedocs와 같은 판)
+lopdf = { version = "0.47.0", default-features = false }
+skrifa = "0.44"
 zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
 base64 = "0.22"
 
