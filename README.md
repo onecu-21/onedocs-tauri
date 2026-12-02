@@ -25,7 +25,7 @@ A document viewer for Android (PDF, HWP/HWPX, DOCX), built with Tauri 2. The int
 
 ## 내려받기
 
-APK는 onedocs의 [Nightly 릴리스](https://github.com/onecu-21/onedocs/releases/tag/nightly)에 함께 올라갑니다(`onedocs-nightly-android.apk`). 디버그 서명이라 설치할 때 "출처를 알 수 없는 앱" 허용이 필요합니다. arm64와 x86_64(에뮬레이터)를 지원합니다.
+APK는 onedocs의 [Nightly 릴리스](https://github.com/onecu-21/onedocs/releases/tag/nightly)에 함께 올라갑니다(`onedocs-nightly-android.apk`). 설치할 때 "출처를 알 수 없는 앱" 허용이 필요합니다. arm64와 x86_64(에뮬레이터)를 지원합니다.
 
 ## 빌드
 
@@ -35,7 +35,7 @@ Node.js, Rust, Android SDK·NDK, JDK 17이 필요합니다.
 npm ci
 npx tauri android init
 npx tauri icon ui/logo.svg
-npx tauri android build --apk --debug --target aarch64 --target x86_64
+npx tauri android build --apk --target aarch64 --target x86_64   # 서명은 apksigner로 따로 한다
 ```
 
 Rust 쪽 시험은 데스크톱에서 돌립니다.
