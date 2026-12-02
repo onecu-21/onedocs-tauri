@@ -120,7 +120,8 @@ button.primary { background: var(--brand); color: #fff; }
 .pages {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  /* 확대해 화면보다 넓어져도 왼쪽이 잘리지 않게 한다. */
+  align-items: safe center;
   gap: 12px;
   padding: 12px;
 }
@@ -141,6 +142,9 @@ button.primary { background: var(--brand); color: #fff; }
 
 /* 주석 중에는 그 쪽 위의 손가락 입력을 그리기에 쓴다. */
 .annotating .page svg { pointer-events: auto; }
+/* 두 손가락 확대는 앱이 직접 한다. 한 손가락 이동만 웹뷰에 맡긴다. */
+#view { touch-action: pan-x pan-y; }
+/* 손가락 그리기를 켰을 때만 그 쪽 위의 손가락 이동을 끈다. */
 .annotating.drawing .page svg { touch-action: none; }
 
 .sheet {

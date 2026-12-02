@@ -213,15 +213,29 @@ let pen = { color: PEN_COLORS[0], width: 2.5 };
 let annotating = false;
 /** 그리는 중인 획이나 영역. */
 let drawing = null;
+/** 그리는 중인 포인터. */
+let drawingPointer = null;
 /** 글상자를 놓을 자리. */
 let pendingText = null;
+/** 손가락으로도 그릴지. 꺼져 있으면 손가락은 확대·이동에 쓴다. */
+let fingerDraw = false;
+/** S펜(스타일러스)이 화면에 닿아 있는지. 닿아 있는 동안은 화면이 움직이지 않게 한다. */
+let penDown = false;
+/** S펜을 한 번이라도 썼는지. */
+let penSeen = false;
 
 const hex = (color) => `#${color.toString(16).padStart(6, '0')}`;
 
+/** 손가락이 그리기에 쓰일 때만 화면의 기본 터치 동작(이동)을 끈다. */
+function updateTouchMode() {
+  pagesBox.classList.toggle('annotating', annotating);
+  pagesBox.classList.toggle('drawing', annotating && dragTool() && fingerDraw);
+  $('finger-draw').classList.toggle('on', fingerDraw);
+}
+
 function setAnnotating(on) {
   annotating = on;
-  pagesBox.classList.toggle('annotating', on);
-  pagesBox.classList.toggle('drawing', on && (tool === 'pen' || tool === 'highlight'));
+  updateTouchMode();
   $('pdf-tools').hidden = !on;
   $('annotate').classList.toggle('on', on);
   $('save').hidden = !(current && (current.kind === 'docx' || (current.kind === 'pdf' && (on || marks.length))));
@@ -233,9 +247,66 @@ function setTool(next) {
   for (const button of document.querySelectorAll('[data-tool]')) {
     button.classList.toggle('on', button.dataset.tool === next);
   }
-  pagesBox.classList.toggle('drawing', annotating && (next === 'pen' || next === 'highlight'));
+  updateTouchMode();
   status({ pen: '', highlight: '칠할 부분을 끌어서 지정하세요', text: '글상자를 놓을 곳을 누르세요', erase: '지울 주석을 누르세요' }[next]);
 }
+
+let noticeTimer = 0;
+/** 잠깐 보였다 사라지는 안내. */
+function notice(message) {
+  status(message);
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => {
+    if ($('status').textContent === message) status('');
+  }, 2500);
+}
+
+// ---- 손가락 확대·축소 ----
+// Android 웹뷰는 기본으로 두 손가락 확대가 꺼져 있어 직접 처리한다.
+// 한 손가락 이동(스크롤)은 웹뷰가 하고, 두 손가락은 여기서 쪽 크기를 바꾼다.
+
+let pinch = null;
+const gap = (touches) => Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+
+/** 화면의 (x, y)에 있던 내용이 그 자리에 머물도록 확대한다. */
+function zoomAround(next, x, y) {
+  const before = zoom;
+  setZoom(next);
+  const ratio = zoom / before;
+  if (ratio === 1) return;
+  window.scrollTo((window.scrollX + x) * ratio - x, (window.scrollY + y) * ratio - y);
+}
+
+document.addEventListener('touchstart', (event) => {
+  // S펜이 닿아 있으면 화면이 따라 움직이지 않게 한다.
+  if (penDown) return event.preventDefault();
+  if (event.touches.length === 2 && current) {
+    // 손가락으로 그리던 중이면 그 획은 버리고 확대로 바꾼다.
+    if (drawing) {
+      const page = drawing.page;
+      drawing = null;
+      drawingPointer = null;
+      paint(page);
+    }
+    const [a, b] = event.touches;
+    pinch = { gap: gap(event.touches), zoom, x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 };
+  }
+}, { passive: false });
+
+document.addEventListener('touchmove', (event) => {
+  if (penDown) return event.preventDefault();
+  if (pinch && event.touches.length === 2) {
+    event.preventDefault();
+    zoomAround(pinch.zoom * (gap(event.touches) / pinch.gap), pinch.x, pinch.y);
+    pinch.zoom = zoom;
+    pinch.gap = gap(event.touches);
+  }
+}, { passive: false });
+
+document.addEventListener('touchend', (event) => {
+  if (event.touches.length < 2) pinch = null;
+});
+document.addEventListener('touchcancel', () => { pinch = null; });
 
 function remember() {
   undoStack.push(JSON.stringify(marks));
@@ -328,10 +399,22 @@ function markAt(index, [x, y]) {
   return -1;
 }
 
+/** 펜과 형광펜인지 (끌어서 쓰는 도구). */
+const dragTool = () => tool === 'pen' || tool === 'highlight';
+
 pagesBox.addEventListener('pointerdown', (event) => {
   if (!annotating || !current || current.kind !== 'pdf') return;
   const page = event.target.closest('.page');
   if (!page) return;
+  // 손가락은 확대·이동에 쓴다. "손가락 그리기"를 켜야 손가락으로 그린다.
+  if (event.pointerType === 'touch' && dragTool() && !fingerDraw) return;
+  if (event.pointerType === 'pen') {
+    penDown = true;
+    if (!penSeen) {
+      penSeen = true;
+      notice('S펜으로 그립니다. 손가락으로는 확대하고 움직입니다');
+    }
+  }
   const index = Number(page.dataset.index);
   const at = pagePoint(page, event);
   if (tool === 'erase') {
@@ -349,15 +432,21 @@ pagesBox.addEventListener('pointerdown', (event) => {
     return;
   }
   event.preventDefault();
-  page.querySelector('svg').setPointerCapture(event.pointerId);
+  // 붙잡기에 실패해도 그리기는 계속한다.
+  try {
+    page.querySelector('svg').setPointerCapture(event.pointerId);
+  } catch { /* 그대로 둔다 */ }
   drawing = tool === 'pen'
     ? { kind: 'ink', page: index, points: [at], color: pen.color, width: pen.width }
     : { kind: 'highlight', page: index, area: [at[0], at[1], 0, 0] };
+  drawingPointer = event.pointerId;
   paint(index);
 });
 
 pagesBox.addEventListener('pointermove', (event) => {
-  if (!drawing) return;
+  if (!drawing || event.pointerId !== drawingPointer) return;
+  // 펜이 떠 있는 동안(hover)의 움직임은 그리지 않는다.
+  if (event.pointerType === 'pen' && event.pressure === 0 && event.buttons === 0) return;
   const page = pagesBox.children[drawing.page];
   const at = pagePoint(page, event);
   if (drawing.kind === 'ink') {
@@ -372,10 +461,12 @@ pagesBox.addEventListener('pointermove', (event) => {
   paint(drawing.page);
 });
 
-function finishDrawing() {
-  if (!drawing) return;
+function finishDrawing(event) {
+  if (event?.pointerType === 'pen') penDown = false;
+  if (!drawing || (event && event.pointerId !== drawingPointer)) return;
   const done = drawing;
   drawing = null;
+  drawingPointer = null;
   const tiny = done.kind === 'highlight' && (Math.abs(done.area[2]) < 3 || Math.abs(done.area[3]) < 3);
   if (!tiny) {
     remember();
@@ -605,6 +696,11 @@ $('smaller').addEventListener('click', () => setZoom(zoom / 1.25));
 $('larger').addEventListener('click', () => setZoom(zoom * 1.25));
 $('annotate').addEventListener('click', () => { setAnnotating(!annotating); setTool(tool); });
 $('mark-undo').addEventListener('click', undoMark);
+$('finger-draw').addEventListener('click', () => {
+  fingerDraw = !fingerDraw;
+  updateTouchMode();
+  notice(fingerDraw ? '손가락으로 그립니다' : '손가락으로는 확대하고 움직입니다');
+});
 $('save').addEventListener('click', () => (current?.kind === 'docx' ? saveDocx() : savePdf()));
 window.addEventListener('scroll', updatePageNumber, { passive: true });
 

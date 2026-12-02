@@ -14,7 +14,8 @@ A document viewer for Android (PDF, HWP/HWPX, DOCX), built with Tauri 2. The int
 - 한글(hwp, hwpx): [rhwp](https://github.com/edwardkim/rhwp)로 읽고 쪽을 SVG로 그립니다.
 - docx: 글(굵게, 기울임, 밑줄, 크기, 색), 정렬, 제목, 표, 그림, 링크를 HTML로 바꿔 보여 줍니다. Word와 쪽 나눔은 다릅니다.
 - 파일 종류는 이름이 아니라 내용으로 알아냅니다(Android 파일 고르기는 이름에 확장자가 없을 때가 많음).
-- 두 손가락 확대, 확대·축소 단추, 쪽 번호
+- 손가락: 끌어서 이동, 두 손가락으로 확대·축소. 주석은 S펜(스타일러스)으로 그리고, 펜이 없으면 "손가락 그리기"를 켠다
+- 확대·축소 단추, 쪽 번호
 
 ## 아직 안 되는 것
 
